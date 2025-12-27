@@ -1,0 +1,2197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced Image Editor Tool</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary-color: #4361ee;
+            --secondary-color: #3a0ca3;
+            --accent-color: #4cc9f0;
+            --danger-color: #f72585;
+            --success-color: #4ade80;
+            --warning-color: #f59e0b;
+            --light-color: #f8f9fa;
+            --dark-color: #212529;
+            --gray-color: #6c757d;
+            --light-gray: #e9ecef;
+            --border-radius: 8px;
+            --box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            --transition: all 0.3s ease;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: var(--dark-color);
+            background-color: #f5f7ff;
+            min-height: 100vh;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        /* Header Styles */
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 2px solid var(--light-gray);
+        }
+
+        .logo {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: var(--primary-color);
+            margin-bottom: 10px;
+        }
+
+        .logo span {
+            color: var(--secondary-color);
+        }
+
+        .tagline {
+            color: var(--gray-color);
+            font-size: 1.1rem;
+        }
+
+        /* Main Layout */
+        .editor-container {
+            display: flex;
+            flex-direction: column;
+            gap: 30px;
+        }
+
+        @media (min-width: 992px) {
+            .editor-container {
+                flex-direction: row;
+            }
+        }
+
+        /* Image Area */
+        .image-area {
+            flex: 1;
+            background-color: white;
+            border-radius: var(--border-radius);
+            box-shadow: var(--box-shadow);
+            padding: 25px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .upload-section {
+            margin-bottom: 25px;
+        }
+
+        .upload-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            background-color: var(--primary-color);
+            color: white;
+            padding: 15px 30px;
+            border-radius: var(--border-radius);
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            border: none;
+            font-size: 1rem;
+        }
+
+        .upload-btn:hover {
+            background-color: var(--secondary-color);
+            transform: translateY(-2px);
+        }
+
+        .upload-btn:disabled {
+            background-color: var(--gray-color);
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .file-input {
+            display: none;
+        }
+
+        .image-preview-container {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 400px;
+            border: 2px dashed var(--light-gray);
+            border-radius: var(--border-radius);
+            overflow: hidden;
+            position: relative;
+            background-color: #f8f9fe;
+        }
+
+        .image-preview-container.has-image {
+            border-style: solid;
+            border-color: var(--accent-color);
+        }
+
+        #canvasContainer {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        #imageCanvas {
+            max-width: 100%;
+            max-height: 100%;
+            display: block;
+            transition: filter 0.3s ease;
+        }
+
+        .no-image-placeholder {
+            text-align: center;
+            color: var(--gray-color);
+        }
+
+        .placeholder-icon {
+            font-size: 4rem;
+            margin-bottom: 15px;
+            color: var(--light-gray);
+        }
+
+        .placeholder-text {
+            font-size: 1.2rem;
+            margin-bottom: 10px;
+        }
+
+        .placeholder-subtext {
+            font-size: 0.9rem;
+        }
+
+        /* Crop Overlay */
+        .crop-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            display: none;
+        }
+
+        .crop-overlay.active {
+            display: block;
+        }
+
+        .crop-area {
+            position: absolute;
+            border: 2px solid white;
+            box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.5);
+            cursor: move;
+        }
+
+        .crop-handle {
+            position: absolute;
+            width: 16px;
+            height: 16px;
+            background-color: white;
+            border: 2px solid var(--primary-color);
+            border-radius: 50%;
+            pointer-events: all;
+        }
+
+        .crop-handle.nw { top: -8px; left: -8px; cursor: nw-resize; }
+        .crop-handle.ne { top: -8px; right: -8px; cursor: ne-resize; }
+        .crop-handle.sw { bottom: -8px; left: -8px; cursor: sw-resize; }
+        .crop-handle.se { bottom: -8px; right: -8px; cursor: se-resize; }
+        .crop-handle.n { top: -8px; left: 50%; transform: translateX(-50%); cursor: n-resize; }
+        .crop-handle.s { bottom: -8px; left: 50%; transform: translateX(-50%); cursor: s-resize; }
+        .crop-handle.w { left: -8px; top: 50%; transform: translateY(-50%); cursor: w-resize; }
+        .crop-handle.e { right: -8px; top: 50%; transform: translateY(-50%); cursor: e-resize; }
+
+        /* Controls Area */
+        .controls-area {
+            width: 100%;
+        }
+
+        @media (min-width: 992px) {
+            .controls-area {
+                width: 400px;
+            }
+        }
+
+        .controls-panel {
+            background-color: white;
+            border-radius: var(--border-radius);
+            box-shadow: var(--box-shadow);
+            overflow: hidden;
+            height: 100%;
+        }
+
+        .controls-tabs {
+            display: flex;
+            border-bottom: 1px solid var(--light-gray);
+        }
+
+        .tab-btn {
+            flex: 1;
+            padding: 18px 10px;
+            background: none;
+            border: none;
+            font-weight: 600;
+            color: var(--gray-color);
+            cursor: pointer;
+            transition: var(--transition);
+            position: relative;
+        }
+
+        .tab-btn:hover {
+            color: var(--primary-color);
+            background-color: #f8f9fe;
+        }
+
+        .tab-btn.active {
+            color: var(--primary-color);
+        }
+
+        .tab-btn.active::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 3px;
+            background-color: var(--primary-color);
+        }
+
+        .tab-content {
+            padding: 25px;
+            max-height: 600px;
+            overflow-y: auto;
+        }
+
+        .tab-pane {
+            display: none;
+        }
+
+        .tab-pane.active {
+            display: block;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        /* Control Groups */
+        .control-group {
+            margin-bottom: 30px;
+        }
+
+        .control-group-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin-bottom: 20px;
+            color: var(--secondary-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .control-row {
+            margin-bottom: 20px;
+        }
+
+        .control-label {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .control-name {
+            font-weight: 500;
+        }
+
+        .control-value {
+            color: var(--primary-color);
+            font-weight: 600;
+            font-size: 0.9rem;
+            min-width: 40px;
+            text-align: right;
+        }
+
+        .slider-container {
+            position: relative;
+            height: 30px;
+            display: flex;
+            align-items: center;
+        }
+
+        .slider {
+            flex: 1;
+            -webkit-appearance: none;
+            appearance: none;
+            height: 6px;
+            background: var(--light-gray);
+            border-radius: 3px;
+            outline: none;
+        }
+
+        .slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: var(--primary-color);
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .slider::-webkit-slider-thumb:hover {
+            background: var(--secondary-color);
+            transform: scale(1.2);
+        }
+
+        .slider::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: var(--primary-color);
+            cursor: pointer;
+            border: none;
+            transition: var(--transition);
+        }
+
+        .slider::-moz-range-thumb:hover {
+            background: var(--secondary-color);
+            transform: scale(1.2);
+        }
+
+        /* Filter Presets */
+        .filter-presets {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        @media (min-width: 576px) {
+            .filter-presets {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+
+        .preset-btn {
+            padding: 12px 10px;
+            background-color: var(--light-gray);
+            border: none;
+            border-radius: var(--border-radius);
+            font-weight: 500;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .preset-btn:hover {
+            background-color: #e2e6ea;
+        }
+
+        .preset-btn.active {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        /* Transform Controls */
+        .transform-controls {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+        }
+
+        .transform-btn {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            padding: 15px 10px;
+            background-color: var(--light-gray);
+            border: none;
+            border-radius: var(--border-radius);
+            font-weight: 500;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .transform-btn:hover {
+            background-color: #e2e6ea;
+        }
+
+        .transform-btn:disabled {
+            background-color: #f1f3f5;
+            color: #adb5bd;
+            cursor: not-allowed;
+        }
+
+        .transform-btn:disabled:hover {
+            background-color: #f1f3f5;
+        }
+
+        .transform-icon {
+            font-size: 1.5rem;
+        }
+
+        /* Action Buttons */
+        .action-buttons {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin-top: 30px;
+        }
+
+        .action-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            padding: 15px;
+            border: none;
+            border-radius: var(--border-radius);
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            font-size: 1rem;
+        }
+
+        .action-btn:disabled {
+            background-color: var(--light-gray);
+            color: var(--gray-color);
+            cursor: not-allowed;
+        }
+
+        .action-btn:disabled:hover {
+            transform: none;
+            box-shadow: none;
+        }
+
+        .undo-btn {
+            background-color: var(--warning-color);
+            color: white;
+        }
+
+        .undo-btn:hover {
+            background-color: #e68a00;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(245, 158, 11, 0.3);
+        }
+
+        .reset-btn {
+            background-color: var(--danger-color);
+            color: white;
+        }
+
+        .reset-btn:hover {
+            background-color: #e1156f;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(247, 37, 133, 0.3);
+        }
+
+        .download-btn {
+            grid-column: 1 / -1;
+            background-color: var(--success-color);
+            color: white;
+            padding: 18px;
+            font-size: 1.1rem;
+        }
+
+        .download-btn:hover {
+            background-color: #22c55e;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(74, 222, 128, 0.3);
+        }
+
+        /* Messages */
+        .message {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            padding: 15px 20px;
+            border-radius: var(--border-radius);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            box-shadow: var(--box-shadow);
+            z-index: 1000;
+            animation: slideInRight 0.3s ease;
+        }
+
+        @keyframes slideInRight {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        .message-success {
+            background-color: #d1fae5;
+            color: #065f46;
+            border-left: 4px solid var(--success-color);
+        }
+
+        .message-error {
+            background-color: #fee2e2;
+            color: #991b1b;
+            border-left: 4px solid var(--danger-color);
+        }
+
+        .message-info {
+            background-color: #dbeafe;
+            color: #1e40af;
+            border-left: 4px solid var(--primary-color);
+        }
+
+        .message-icon {
+            font-size: 1.2rem;
+        }
+
+        .close-message {
+            background: none;
+            border: none;
+            font-size: 1.2rem;
+            cursor: pointer;
+            color: inherit;
+            opacity: 0.7;
+            margin-left: 10px;
+        }
+
+        .close-message:hover {
+            opacity: 1;
+        }
+
+        /* Crop Aspect Ratios */
+        .aspect-ratios {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .aspect-btn {
+            padding: 10px;
+            background-color: var(--light-gray);
+            border: none;
+            border-radius: var(--border-radius);
+            font-weight: 500;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .aspect-btn:hover {
+            background-color: #e2e6ea;
+        }
+
+        .aspect-btn.active {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        /* Loading Overlay */
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(255, 255, 255, 0.9);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+            display: none;
+        }
+
+        .loading-overlay.active {
+            display: flex;
+        }
+
+        .loading-spinner {
+            width: 50px;
+            height: 50px;
+            border: 5px solid var(--light-gray);
+            border-top-color: var(--primary-color);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 20px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .container {
+                padding: 15px;
+            }
+            
+            .logo {
+                font-size: 2rem;
+            }
+            
+            .image-preview-container {
+                min-height: 300px;
+            }
+            
+            .transform-controls {
+                grid-template-columns: repeat(4, 1fr);
+            }
+            
+            .transform-btn span {
+                display: none;
+            }
+            
+            .message {
+                left: 20px;
+                right: 20px;
+                bottom: 10px;
+            }
+        }
+
+        @media (max-width: 576px) {
+            .filter-presets {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            
+            .action-buttons {
+                grid-template-columns: 1fr;
+            }
+            
+            .tab-content {
+                padding: 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1 class="logo">Image<span>Editor</span></h1>
+            <p class="tagline">Advanced client-side image editing tool with real-time filters and transformations</p>
+        </header>
+
+        <main class="editor-container">
+            <!-- Image Area -->
+            <div class="image-area">
+                <div class="upload-section">
+                    <button class="upload-btn" id="uploadBtn">
+                        <i class="fas fa-upload"></i> Upload Image
+                    </button>
+                    <input type="file" class="file-input" id="fileInput" accept="image/*">
+                </div>
+                
+                <div class="image-preview-container" id="previewContainer">
+                    <div id="canvasContainer">
+                        <canvas id="imageCanvas"></canvas>
+                        
+                        <!-- Crop Overlay -->
+                        <div class="crop-overlay" id="cropOverlay">
+                            <div class="crop-area" id="cropArea">
+                                <div class="crop-handle nw"></div>
+                                <div class="crop-handle n"></div>
+                                <div class="crop-handle ne"></div>
+                                <div class="crop-handle w"></div>
+                                <div class="crop-handle e"></div>
+                                <div class="crop-handle sw"></div>
+                                <div class="crop-handle s"></div>
+                                <div class="crop-handle se"></div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Placeholder when no image -->
+                    <div class="no-image-placeholder" id="noImagePlaceholder">
+                        <div class="placeholder-icon">
+                            <i class="fas fa-image"></i>
+                        </div>
+                        <p class="placeholder-text">No image uploaded</p>
+                        <p class="placeholder-subtext">Upload an image to start editing</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Controls Area -->
+            <div class="controls-area">
+                <div class="controls-panel">
+                    <div class="controls-tabs">
+                        <button class="tab-btn active" data-tab="filters">
+                            <i class="fas fa-sliders-h"></i> Filters
+                        </button>
+                        <button class="tab-btn" data-tab="transform">
+                            <i class="fas fa-crop-alt"></i> Transform
+                        </button>
+                        <button class="tab-btn" data-tab="adjust">
+                            <i class="fas fa-adjust"></i> Adjust
+                        </button>
+                    </div>
+                    
+                    <div class="tab-content">
+                        <!-- Filters Tab -->
+                        <div class="tab-pane active" id="filtersTab">
+                            <div class="control-group">
+                                <h3 class="control-group-title">Filter Presets</h3>
+                                <div class="filter-presets">
+                                    <button class="preset-btn" data-filter="none">Original</button>
+                                    <button class="preset-btn" data-filter="grayscale">Grayscale</button>
+                                    <button class="preset-btn" data-filter="sepia">Sepia</button>
+                                    <button class="preset-btn" data-filter="invert">Invert</button>
+                                    <button class="preset-btn" data-filter="vintage">Vintage</button>
+                                    <button class="preset-btn" data-filter="cool">Cool</button>
+                                </div>
+                            </div>
+                            
+                            <div class="control-group">
+                                <h3 class="control-group-title">Custom Filters</h3>
+                                
+                                <div class="control-row">
+                                    <div class="control-label">
+                                        <span class="control-name">Brightness</span>
+                                        <span class="control-value" id="brightnessValue">100%</span>
+                                    </div>
+                                    <div class="slider-container">
+                                        <input type="range" min="0" max="200" value="100" class="slider" id="brightnessSlider">
+                                    </div>
+                                </div>
+                                
+                                <div class="control-row">
+                                    <div class="control-label">
+                                        <span class="control-name">Contrast</span>
+                                        <span class="control-value" id="contrastValue">100%</span>
+                                    </div>
+                                    <div class="slider-container">
+                                        <input type="range" min="0" max="200" value="100" class="slider" id="contrastSlider">
+                                    </div>
+                                </div>
+                                
+                                <div class="control-row">
+                                    <div class="control-label">
+                                        <span class="control-name">Saturation</span>
+                                        <span class="control-value" id="saturationValue">100%</span>
+                                    </div>
+                                    <div class="slider-container">
+                                        <input type="range" min="0" max="200" value="100" class="slider" id="saturationSlider">
+                                    </div>
+                                </div>
+                                
+                                <div class="control-row">
+                                    <div class="control-label">
+                                        <span class="control-name">Blur</span>
+                                        <span class="control-value" id="blurValue">0px</span>
+                                    </div>
+                                    <div class="slider-container">
+                                        <input type="range" min="0" max="20" value="0" class="slider" id="blurSlider">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Transform Tab -->
+                        <div class="tab-pane" id="transformTab">
+                            <div class="control-group">
+                                <h3 class="control-group-title">Crop Tool</h3>
+                                <div class="aspect-ratios">
+                                    <button class="aspect-btn" data-ratio="free">Free</button>
+                                    <button class="aspect-btn" data-ratio="1:1">1:1</button>
+                                    <button class="aspect-btn" data-ratio="4:3">4:3</button>
+                                    <button class="aspect-btn" data-ratio="16:9">16:9</button>
+                                    <button class="aspect-btn" data-ratio="3:2">3:2</button>
+                                    <button class="aspect-btn" data-ratio="2:3">2:3</button>
+                                </div>
+                                <div class="action-buttons" style="margin-top: 15px;">
+                                    <button class="action-btn" id="toggleCropBtn">
+                                        <i class="fas fa-crop"></i> Toggle Crop
+                                    </button>
+                                    <button class="action-btn" id="applyCropBtn" disabled>
+                                        <i class="fas fa-check"></i> Apply Crop
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <div class="control-group">
+                                <h3 class="control-group-title">Rotate & Flip</h3>
+                                <div class="transform-controls">
+                                    <button class="transform-btn" id="rotateLeftBtn">
+                                        <i class="fas fa-undo transform-icon"></i>
+                                        <span>Rotate Left</span>
+                                    </button>
+                                    <button class="transform-btn" id="rotateRightBtn">
+                                        <i class="fas fa-redo transform-icon"></i>
+                                        <span>Rotate Right</span>
+                                    </button>
+                                    <button class="transform-btn" id="flipHorizontalBtn">
+                                        <i class="fas fa-arrows-alt-h transform-icon"></i>
+                                        <span>Flip Horizontal</span>
+                                    </button>
+                                    <button class="transform-btn" id="flipVerticalBtn">
+                                        <i class="fas fa-arrows-alt-v transform-icon"></i>
+                                        <span>Flip Vertical</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Adjust Tab -->
+                        <div class="tab-pane" id="adjustTab">
+                            <div class="control-group">
+                                <h3 class="control-group-title">Color Adjustments</h3>
+                                
+                                <div class="control-row">
+                                    <div class="control-label">
+                                        <span class="control-name">Hue</span>
+                                        <span class="control-value" id="hueValue">0°</span>
+                                    </div>
+                                    <div class="slider-container">
+                                        <input type="range" min="0" max="360" value="0" class="slider" id="hueSlider">
+                                    </div>
+                                </div>
+                                
+                                <div class="control-row">
+                                    <div class="control-label">
+                                        <span class="control-name">Exposure</span>
+                                        <span class="control-value" id="exposureValue">0%</span>
+                                    </div>
+                                    <div class="slider-container">
+                                        <input type="range" min="-100" max="100" value="0" class="slider" id="exposureSlider">
+                                    </div>
+                                </div>
+                                
+                                <div class="control-row">
+                                    <div class="control-label">
+                                        <span class="control-name">Gamma</span>
+                                        <span class="control-value" id="gammaValue">1.0</span>
+                                    </div>
+                                    <div class="slider-container">
+                                        <input type="range" min="0.1" max="3" step="0.1" value="1" class="slider" id="gammaSlider">
+                                    </div>
+                                </div>
+                                
+                                <div class="control-row">
+                                    <div class="control-label">
+                                        <span class="control-name">Sharpness</span>
+                                        <span class="control-value" id="sharpnessValue">0</span>
+                                    </div>
+                                    <div class="slider-container">
+                                        <input type="range" min="0" max="10" value="0" class="slider" id="sharpnessSlider">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Action Buttons -->
+                        <div class="action-buttons">
+                            <button class="action-btn undo-btn" id="undoBtn" disabled>
+                                <i class="fas fa-undo"></i> Undo
+                            </button>
+                            <button class="action-btn reset-btn" id="resetBtn" disabled>
+                                <i class="fas fa-redo"></i> Reset
+                            </button>
+                            <button class="action-btn download-btn" id="downloadBtn" disabled>
+                                <i class="fas fa-download"></i> Download Image
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="loading-spinner"></div>
+        <p>Processing image...</p>
+    </div>
+
+    <!-- Message Container -->
+    <div id="messageContainer"></div>
+
+    <script>
+        // Image Editor Application
+        const imageEditor = {
+            // Application state
+            state: {
+                image: null,
+                originalImage: null,
+                canvas: document.getElementById('imageCanvas'),
+                ctx: null,
+                isImageLoaded: false,
+                currentFilters: {
+                    brightness: 100,
+                    contrast: 100,
+                    saturation: 100,
+                    blur: 0,
+                    hue: 0,
+                    exposure: 0,
+                    gamma: 1,
+                    sharpness: 0,
+                    preset: 'none'
+                },
+                transform: {
+                    rotation: 0,
+                    flipHorizontal: false,
+                    flipVertical: false
+                },
+                crop: {
+                    active: false,
+                    x: 0,
+                    y: 0,
+                    width: 0,
+                    height: 0,
+                    aspectRatio: 'free'
+                },
+                history: [],
+                historyIndex: -1
+            },
+            
+            // DOM Elements
+            elements: {
+                // Canvas and containers
+                canvasContainer: document.getElementById('canvasContainer'),
+                previewContainer: document.getElementById('previewContainer'),
+                noImagePlaceholder: document.getElementById('noImagePlaceholder'),
+                
+                // Upload
+                uploadBtn: document.getElementById('uploadBtn'),
+                fileInput: document.getElementById('fileInput'),
+                
+                // Tabs
+                tabBtns: document.querySelectorAll('.tab-btn'),
+                filterTab: document.getElementById('filtersTab'),
+                transformTab: document.getElementById('transformTab'),
+                adjustTab: document.getElementById('adjustTab'),
+                
+                // Filter controls
+                presetBtns: document.querySelectorAll('.preset-btn'),
+                brightnessSlider: document.getElementById('brightnessSlider'),
+                contrastSlider: document.getElementById('contrastSlider'),
+                saturationSlider: document.getElementById('saturationSlider'),
+                blurSlider: document.getElementById('blurSlider'),
+                brightnessValue: document.getElementById('brightnessValue'),
+                contrastValue: document.getElementById('contrastValue'),
+                saturationValue: document.getElementById('saturationValue'),
+                blurValue: document.getElementById('blurValue'),
+                
+                // Adjust controls
+                hueSlider: document.getElementById('hueSlider'),
+                exposureSlider: document.getElementById('exposureSlider'),
+                gammaSlider: document.getElementById('gammaSlider'),
+                sharpnessSlider: document.getElementById('sharpnessSlider'),
+                hueValue: document.getElementById('hueValue'),
+                exposureValue: document.getElementById('exposureValue'),
+                gammaValue: document.getElementById('gammaValue'),
+                sharpnessValue: document.getElementById('sharpnessValue'),
+                
+                // Transform controls
+                toggleCropBtn: document.getElementById('toggleCropBtn'),
+                applyCropBtn: document.getElementById('applyCropBtn'),
+                rotateLeftBtn: document.getElementById('rotateLeftBtn'),
+                rotateRightBtn: document.getElementById('rotateRightBtn'),
+                flipHorizontalBtn: document.getElementById('flipHorizontalBtn'),
+                flipVerticalBtn: document.getElementById('flipVerticalBtn'),
+                aspectBtns: document.querySelectorAll('.aspect-btn'),
+                cropOverlay: document.getElementById('cropOverlay'),
+                cropArea: document.getElementById('cropArea'),
+                
+                // Action buttons
+                undoBtn: document.getElementById('undoBtn'),
+                resetBtn: document.getElementById('resetBtn'),
+                downloadBtn: document.getElementById('downloadBtn'),
+                
+                // Loading overlay
+                loadingOverlay: document.getElementById('loadingOverlay')
+            },
+            
+            // Initialize the application
+            init() {
+                this.setupCanvas();
+                this.setupEventListeners();
+                this.updateUIState();
+            },
+            
+            // Setup canvas context
+            setupCanvas() {
+                this.state.ctx = this.state.canvas.getContext('2d');
+                this.state.canvas.width = 800;
+                this.state.canvas.height = 600;
+            },
+            
+            // Setup event listeners
+            setupEventListeners() {
+                // Upload functionality
+                this.elements.uploadBtn.addEventListener('click', () => {
+                    this.elements.fileInput.click();
+                });
+                
+                this.elements.fileInput.addEventListener('change', (e) => {
+                    this.handleImageUpload(e.target.files[0]);
+                });
+                
+                // Tab switching
+                this.elements.tabBtns.forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        this.switchTab(e.target.dataset.tab);
+                    });
+                });
+                
+                // Filter preset buttons
+                this.elements.presetBtns.forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        this.applyFilterPreset(e.target.dataset.filter);
+                    });
+                });
+                
+                // Filter sliders
+                this.elements.brightnessSlider.addEventListener('input', (e) => {
+                    this.updateFilterValue('brightness', parseInt(e.target.value));
+                    this.elements.brightnessValue.textContent = `${e.target.value}%`;
+                });
+                
+                this.elements.contrastSlider.addEventListener('input', (e) => {
+                    this.updateFilterValue('contrast', parseInt(e.target.value));
+                    this.elements.contrastValue.textContent = `${e.target.value}%`;
+                });
+                
+                this.elements.saturationSlider.addEventListener('input', (e) => {
+                    this.updateFilterValue('saturation', parseInt(e.target.value));
+                    this.elements.saturationValue.textContent = `${e.target.value}%`;
+                });
+                
+                this.elements.blurSlider.addEventListener('input', (e) => {
+                    this.updateFilterValue('blur', parseInt(e.target.value));
+                    this.elements.blurValue.textContent = `${e.target.value}px`;
+                });
+                
+                // Adjust sliders
+                this.elements.hueSlider.addEventListener('input', (e) => {
+                    this.updateFilterValue('hue', parseInt(e.target.value));
+                    this.elements.hueValue.textContent = `${e.target.value}°`;
+                });
+                
+                this.elements.exposureSlider.addEventListener('input', (e) => {
+                    this.updateFilterValue('exposure', parseInt(e.target.value));
+                    this.elements.exposureValue.textContent = `${e.target.value}%`;
+                });
+                
+                this.elements.gammaSlider.addEventListener('input', (e) => {
+                    this.updateFilterValue('gamma', parseFloat(e.target.value));
+                    this.elements.gammaValue.textContent = e.target.value;
+                });
+                
+                this.elements.sharpnessSlider.addEventListener('input', (e) => {
+                    this.updateFilterValue('sharpness', parseInt(e.target.value));
+                    this.elements.sharpnessValue.textContent = e.target.value;
+                });
+                
+                // Transform controls
+                this.elements.toggleCropBtn.addEventListener('click', () => {
+                    this.toggleCrop();
+                });
+                
+                this.elements.applyCropBtn.addEventListener('click', () => {
+                    this.applyCrop();
+                });
+                
+                this.elements.rotateLeftBtn.addEventListener('click', () => {
+                    this.rotateImage(-90);
+                });
+                
+                this.elements.rotateRightBtn.addEventListener('click', () => {
+                    this.rotateImage(90);
+                });
+                
+                this.elements.flipHorizontalBtn.addEventListener('click', () => {
+                    this.flipImage('horizontal');
+                });
+                
+                this.elements.flipVerticalBtn.addEventListener('click', () => {
+                    this.flipImage('vertical');
+                });
+                
+                // Aspect ratio buttons
+                this.elements.aspectBtns.forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        this.setCropAspectRatio(e.target.dataset.ratio);
+                    });
+                });
+                
+                // Action buttons
+                this.elements.undoBtn.addEventListener('click', () => {
+                    this.undo();
+                });
+                
+                this.elements.resetBtn.addEventListener('click', () => {
+                    this.resetImage();
+                });
+                
+                this.elements.downloadBtn.addEventListener('click', () => {
+                    this.downloadImage();
+                });
+                
+                // Drag and drop for crop
+                this.setupCropDragHandlers();
+                
+                // Allow dropping images
+                this.setupDragAndDrop();
+            },
+            
+            // Handle image upload
+            handleImageUpload(file) {
+                if (!file || !file.type.match('image.*')) {
+                    this.showMessage('Please select a valid image file', 'error');
+                    return;
+                }
+                
+                this.showLoading(true);
+                
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        this.state.image = img;
+                        this.state.originalImage = img;
+                        this.state.isImageLoaded = true;
+                        
+                        // Reset all filters and transformations
+                        this.resetAllFilters();
+                        
+                        // Save to history
+                        this.saveToHistory();
+                        
+                        // Update canvas
+                        this.updateCanvas();
+                        
+                        // Update UI
+                        this.updateUIState();
+                        
+                        this.showLoading(false);
+                        this.showMessage('Image uploaded successfully!', 'success');
+                    };
+                    img.onerror = () => {
+                        this.showLoading(false);
+                        this.showMessage('Failed to load image', 'error');
+                    };
+                    img.src = e.target.result;
+                };
+                reader.onerror = () => {
+                    this.showLoading(false);
+                    this.showMessage('Failed to read file', 'error');
+                };
+                reader.readAsDataURL(file);
+            },
+            
+            // Setup drag and drop for images
+            setupDragAndDrop() {
+                const container = this.elements.previewContainer;
+                
+                container.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    container.style.backgroundColor = '#e7edff';
+                });
+                
+                container.addEventListener('dragleave', () => {
+                    container.style.backgroundColor = '#f8f9fe';
+                });
+                
+                container.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    container.style.backgroundColor = '#f8f9fe';
+                    
+                    if (e.dataTransfer.files.length > 0) {
+                        this.handleImageUpload(e.dataTransfer.files[0]);
+                    }
+                });
+            },
+            
+            // Update canvas with current image and filters
+            updateCanvas() {
+                if (!this.state.image) return;
+                
+                const canvas = this.state.canvas;
+                const ctx = this.state.ctx;
+                
+                // Clear canvas
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                
+                // Calculate dimensions based on rotation
+                let drawWidth = this.state.image.width;
+                let drawHeight = this.state.image.height;
+                
+                // Adjust for rotation (90 or 270 degrees)
+                if (Math.abs(this.state.transform.rotation % 180) === 90) {
+                    [drawWidth, drawHeight] = [drawHeight, drawWidth];
+                }
+                
+                // Calculate scaling to fit canvas
+                const scale = Math.min(
+                    canvas.width / drawWidth,
+                    canvas.height / drawHeight
+                );
+                
+                const scaledWidth = drawWidth * scale;
+                const scaledHeight = drawHeight * scale;
+                
+                // Center the image
+                const offsetX = (canvas.width - scaledWidth) / 2;
+                const offsetY = (canvas.height - scaledHeight) / 2;
+                
+                // Save context state
+                ctx.save();
+                
+                // Apply transformations
+                ctx.translate(canvas.width / 2, canvas.height / 2);
+                
+                // Apply rotation
+                if (this.state.transform.rotation !== 0) {
+                    ctx.rotate(this.state.transform.rotation * Math.PI / 180);
+                }
+                
+                // Apply flips
+                let scaleX = this.state.transform.flipHorizontal ? -1 : 1;
+                let scaleY = this.state.transform.flipVertical ? -1 : 1;
+                ctx.scale(scaleX, scaleY);
+                
+                // Draw image
+                ctx.translate(-scaledWidth / 2, -scaledHeight / 2);
+                ctx.drawImage(
+                    this.state.image,
+                    0, 0, this.state.image.width, this.state.image.height,
+                    0, 0, scaledWidth, scaledHeight
+                );
+                
+                // Restore context
+                ctx.restore();
+                
+                // Apply filters using CSS (for real-time preview)
+                this.applyCSSFilters();
+                
+                // Update crop area if active
+                if (this.state.crop.active) {
+                    this.updateCropOverlay();
+                }
+            },
+            
+            // Apply CSS filters to canvas for real-time preview
+            applyCSSFilters() {
+                let filterString = '';
+                
+                // Build filter string based on current filters
+                const f = this.state.currentFilters;
+                
+                // Preset filters
+                switch (f.preset) {
+                    case 'grayscale':
+                        filterString += 'grayscale(100%) ';
+                        break;
+                    case 'sepia':
+                        filterString += 'sepia(100%) ';
+                        break;
+                    case 'invert':
+                        filterString += 'invert(100%) ';
+                        break;
+                    case 'vintage':
+                        filterString += 'sepia(70%) contrast(120%) brightness(90%) ';
+                        break;
+                    case 'cool':
+                        filterString += 'hue-rotate(180deg) saturate(120%) ';
+                        break;
+                }
+                
+                // Custom filters
+                if (f.brightness !== 100) {
+                    filterString += `brightness(${f.brightness}%) `;
+                }
+                
+                if (f.contrast !== 100) {
+                    filterString += `contrast(${f.contrast}%) `;
+                }
+                
+                if (f.saturation !== 100) {
+                    filterString += `saturate(${f.saturation}%) `;
+                }
+                
+                if (f.blur > 0) {
+                    filterString += `blur(${f.blur}px) `;
+                }
+                
+                if (f.hue !== 0) {
+                    filterString += `hue-rotate(${f.hue}deg) `;
+                }
+                
+                // Apply the filter to canvas
+                this.state.canvas.style.filter = filterString.trim();
+            },
+            
+            // Update filter value and redraw
+            updateFilterValue(filterName, value) {
+                this.state.currentFilters[filterName] = value;
+                this.updateCanvas();
+            },
+            
+            // Apply a filter preset
+            applyFilterPreset(presetName) {
+                // Update active button
+                this.elements.presetBtns.forEach(btn => {
+                    btn.classList.toggle('active', btn.dataset.filter === presetName);
+                });
+                
+                // Apply preset
+                this.state.currentFilters.preset = presetName;
+                
+                // Reset custom filters for some presets
+                if (presetName === 'none') {
+                    this.resetAllFilters();
+                } else {
+                    this.updateCanvas();
+                }
+            },
+            
+            // Reset all filters to default values
+            resetAllFilters() {
+                // Reset filter values
+                this.state.currentFilters = {
+                    brightness: 100,
+                    contrast: 100,
+                    saturation: 100,
+                    blur: 0,
+                    hue: 0,
+                    exposure: 0,
+                    gamma: 1,
+                    sharpness: 0,
+                    preset: 'none'
+                };
+                
+                // Update UI controls
+                this.elements.brightnessSlider.value = 100;
+                this.elements.contrastSlider.value = 100;
+                this.elements.saturationSlider.value = 100;
+                this.elements.blurSlider.value = 0;
+                this.elements.hueSlider.value = 0;
+                this.elements.exposureSlider.value = 0;
+                this.elements.gammaSlider.value = 1;
+                this.elements.sharpnessSlider.value = 0;
+                
+                this.elements.brightnessValue.textContent = '100%';
+                this.elements.contrastValue.textContent = '100%';
+                this.elements.saturationValue.textContent = '100%';
+                this.elements.blurValue.textContent = '0px';
+                this.elements.hueValue.textContent = '0°';
+                this.elements.exposureValue.textContent = '0%';
+                this.elements.gammaValue.textContent = '1.0';
+                this.elements.sharpnessValue.textContent = '0';
+                
+                // Update preset buttons
+                this.elements.presetBtns.forEach(btn => {
+                    btn.classList.toggle('active', btn.dataset.filter === 'none');
+                });
+                
+                // Update canvas
+                this.updateCanvas();
+            },
+            
+            // Rotate image
+            rotateImage(degrees) {
+                this.state.transform.rotation += degrees;
+                // Keep rotation between 0 and 360
+                this.state.transform.rotation = ((this.state.transform.rotation % 360) + 360) % 360;
+                this.updateCanvas();
+                this.saveToHistory();
+            },
+            
+            // Flip image horizontally or vertically
+            flipImage(direction) {
+                if (direction === 'horizontal') {
+                    this.state.transform.flipHorizontal = !this.state.transform.flipHorizontal;
+                } else if (direction === 'vertical') {
+                    this.state.transform.flipVertical = !this.state.transform.flipVertical;
+                }
+                this.updateCanvas();
+                this.saveToHistory();
+            },
+            
+            // Toggle crop mode
+            toggleCrop() {
+                this.state.crop.active = !this.state.crop.active;
+                
+                if (this.state.crop.active) {
+                    this.elements.toggleCropBtn.innerHTML = '<i class="fas fa-times"></i> Cancel Crop';
+                    this.elements.applyCropBtn.disabled = false;
+                    this.elements.cropOverlay.classList.add('active');
+                    
+                    // Initialize crop area
+                    this.initCropArea();
+                } else {
+                    this.elements.toggleCropBtn.innerHTML = '<i class="fas fa-crop"></i> Toggle Crop';
+                    this.elements.applyCropBtn.disabled = true;
+                    this.elements.cropOverlay.classList.remove('active');
+                }
+            },
+            
+            // Initialize crop area
+            initCropArea() {
+                const canvas = this.state.canvas;
+                const container = this.elements.canvasContainer;
+                
+                // Get canvas position and dimensions
+                const canvasRect = canvas.getBoundingClientRect();
+                const containerRect = container.getBoundingClientRect();
+                
+                // Calculate crop area (default to 80% of canvas)
+                const cropWidth = canvasRect.width * 0.8;
+                const cropHeight = canvasRect.height * 0.8;
+                const cropX = (canvasRect.width - cropWidth) / 2;
+                const cropY = (canvasRect.height - cropHeight) / 2;
+                
+                // Set crop state
+                this.state.crop.x = cropX;
+                this.state.crop.y = cropY;
+                this.state.crop.width = cropWidth;
+                this.state.crop.height = cropHeight;
+                
+                // Update crop overlay
+                this.updateCropOverlay();
+            },
+            
+            // Update crop overlay position and size
+            updateCropOverlay() {
+                const cropArea = this.elements.cropArea;
+                
+                // Apply aspect ratio constraint
+                if (this.state.crop.aspectRatio !== 'free') {
+                    const [ratioX, ratioY] = this.state.crop.aspectRatio.split(':').map(Number);
+                    const targetRatio = ratioX / ratioY;
+                    
+                    // Adjust height to maintain aspect ratio
+                    this.state.crop.height = this.state.crop.width / targetRatio;
+                }
+                
+                // Update crop area element
+                cropArea.style.left = `${this.state.crop.x}px`;
+                cropArea.style.top = `${this.state.crop.y}px`;
+                cropArea.style.width = `${this.state.crop.width}px`;
+                cropArea.style.height = `${this.state.crop.height}px`;
+            },
+            
+            // Setup drag handlers for crop area
+            setupCropDragHandlers() {
+                const cropArea = this.elements.cropArea;
+                let isDragging = false;
+                let dragHandle = null;
+                let startX, startY;
+                let startCropX, startCropY, startCropWidth, startCropHeight;
+                
+                // Handle mouse down on crop handles
+                cropArea.querySelectorAll('.crop-handle').forEach(handle => {
+                    handle.addEventListener('mousedown', startDrag);
+                    handle.addEventListener('touchstart', startDrag);
+                });
+                
+                // Handle mouse down on crop area (for moving)
+                cropArea.addEventListener('mousedown', (e) => {
+                    if (e.target === cropArea) {
+                        dragHandle = 'move';
+                        startDrag(e);
+                    }
+                });
+                
+                cropArea.addEventListener('touchstart', (e) => {
+                    if (e.target === cropArea) {
+                        dragHandle = 'move';
+                        startDrag(e);
+                    }
+                });
+                
+                // Start drag function
+                const startDrag = (e) => {
+                    e.preventDefault();
+                    
+                    // Get the handle type
+                    if (!dragHandle && e.target.classList.contains('crop-handle')) {
+                        dragHandle = e.target.classList[1]; // nw, ne, se, sw, n, s, e, w
+                    }
+                    
+                    // Get starting positions
+                    const clientX = e.clientX || e.touches[0].clientX;
+                    const clientY = e.clientY || e.touches[0].clientY;
+                    
+                    startX = clientX;
+                    startY = clientY;
+                    
+                    // Save current crop state
+                    startCropX = this.state.crop.x;
+                    startCropY = this.state.crop.y;
+                    startCropWidth = this.state.crop.width;
+                    startCropHeight = this.state.crop.height;
+                    
+                    // Set up drag events
+                    document.addEventListener('mousemove', handleDrag);
+                    document.addEventListener('touchmove', handleDrag);
+                    document.addEventListener('mouseup', stopDrag);
+                    document.addEventListener('touchend', stopDrag);
+                    
+                    isDragging = true;
+                };
+                
+                // Handle drag function
+                const handleDrag = (e) => {
+                    if (!isDragging) return;
+                    
+                    e.preventDefault();
+                    
+                    const clientX = e.clientX || e.touches[0].clientX;
+                    const clientY = e.clientY || e.touches[0].clientY;
+                    
+                    const deltaX = clientX - startX;
+                    const deltaY = clientY - startY;
+                    
+                    // Calculate new crop dimensions based on drag handle
+                    let newX = startCropX;
+                    let newY = startCropY;
+                    let newWidth = startCropWidth;
+                    let newHeight = startCropHeight;
+                    
+                    // Apply aspect ratio constraint
+                    const canvasRect = this.state.canvas.getBoundingClientRect();
+                    const minSize = 50; // Minimum crop size
+                    
+                    switch (dragHandle) {
+                        case 'move':
+                            newX = Math.max(0, Math.min(canvasRect.width - newWidth, startCropX + deltaX));
+                            newY = Math.max(0, Math.min(canvasRect.height - newHeight, startCropY + deltaY));
+                            break;
+                            
+                        case 'nw':
+                            newX = Math.max(0, Math.min(startCropX + startCropWidth - minSize, startCropX + deltaX));
+                            newY = Math.max(0, Math.min(startCropY + startCropHeight - minSize, startCropY + deltaY));
+                            newWidth = startCropWidth - (newX - startCropX);
+                            newHeight = startCropHeight - (newY - startCropY);
+                            break;
+                            
+                        case 'n':
+                            newY = Math.max(0, Math.min(startCropY + startCropHeight - minSize, startCropY + deltaY));
+                            newHeight = startCropHeight - (newY - startCropY);
+                            break;
+                            
+                        case 'ne':
+                            newY = Math.max(0, Math.min(startCropY + startCropHeight - minSize, startCropY + deltaY));
+                            newWidth = Math.max(minSize, Math.min(canvasRect.width - newX, startCropWidth + deltaX));
+                            newHeight = startCropHeight - (newY - startCropY);
+                            break;
+                            
+                        case 'w':
+                            newX = Math.max(0, Math.min(startCropX + startCropWidth - minSize, startCropX + deltaX));
+                            newWidth = startCropWidth - (newX - startCropX);
+                            break;
+                            
+                        case 'e':
+                            newWidth = Math.max(minSize, Math.min(canvasRect.width - newX, startCropWidth + deltaX));
+                            break;
+                            
+                        case 'sw':
+                            newX = Math.max(0, Math.min(startCropX + startCropWidth - minSize, startCropX + deltaX));
+                            newWidth = startCropWidth - (newX - startCropX);
+                            newHeight = Math.max(minSize, Math.min(canvasRect.height - newY, startCropHeight + deltaY));
+                            break;
+                            
+                        case 's':
+                            newHeight = Math.max(minSize, Math.min(canvasRect.height - newY, startCropHeight + deltaY));
+                            break;
+                            
+                        case 'se':
+                            newWidth = Math.max(minSize, Math.min(canvasRect.width - newX, startCropWidth + deltaX));
+                            newHeight = Math.max(minSize, Math.min(canvasRect.height - newY, startCropHeight + deltaY));
+                            break;
+                    }
+                    
+                    // Apply aspect ratio constraint
+                    if (this.state.crop.aspectRatio !== 'free') {
+                        const [ratioX, ratioY] = this.state.crop.aspectRatio.split(':').map(Number);
+                        const targetRatio = ratioX / ratioY;
+                        
+                        switch (dragHandle) {
+                            case 'nw':
+                            case 'se':
+                            case 'ne':
+                            case 'sw':
+                                newHeight = newWidth / targetRatio;
+                                break;
+                            case 'n':
+                            case 's':
+                                newWidth = newHeight * targetRatio;
+                                break;
+                            case 'w':
+                            case 'e':
+                                newHeight = newWidth / targetRatio;
+                                break;
+                        }
+                    }
+                    
+                    // Update crop state
+                    this.state.crop.x = newX;
+                    this.state.crop.y = newY;
+                    this.state.crop.width = newWidth;
+                    this.state.crop.height = newHeight;
+                    
+                    // Update display
+                    this.updateCropOverlay();
+                };
+                
+                // Stop drag function
+                const stopDrag = () => {
+                    if (!isDragging) return;
+                    
+                    // Remove drag events
+                    document.removeEventListener('mousemove', handleDrag);
+                    document.removeEventListener('touchmove', handleDrag);
+                    document.removeEventListener('mouseup', stopDrag);
+                    document.removeEventListener('touchend', stopDrag);
+                    
+                    isDragging = false;
+                    dragHandle = null;
+                };
+            },
+            
+            // Apply crop to image
+            applyCrop() {
+                if (!this.state.crop.active) return;
+                
+                this.showLoading(true);
+                
+                // Create a temporary canvas for cropping
+                const tempCanvas = document.createElement('canvas');
+                const tempCtx = tempCanvas.getContext('2d');
+                
+                // Calculate actual image coordinates (accounting for scaling and centering)
+                const canvas = this.state.canvas;
+                const canvasRect = canvas.getBoundingClientRect();
+                
+                // Get the actual drawn image dimensions
+                const img = this.state.image;
+                let drawWidth = img.width;
+                let drawHeight = img.height;
+                
+                // Adjust for rotation
+                if (Math.abs(this.state.transform.rotation % 180) === 90) {
+                    [drawWidth, drawHeight] = [drawHeight, drawWidth];
+                }
+                
+                // Calculate scaling
+                const scale = Math.min(
+                    canvas.width / drawWidth,
+                    canvas.height / drawHeight
+                );
+                
+                const scaledWidth = drawWidth * scale;
+                const scaledHeight = drawHeight * scale;
+                
+                // Calculate offset (centering)
+                const offsetX = (canvas.width - scaledWidth) / 2;
+                const offsetY = (canvas.height - scaledHeight) / 2;
+                
+                // Convert crop coordinates from canvas space to image space
+                const cropX = (this.state.crop.x - offsetX) / scale;
+                const cropY = (this.state.crop.y - offsetY) / scale;
+                const cropWidth = this.state.crop.width / scale;
+                const cropHeight = this.state.crop.height / scale;
+                
+                // Ensure crop coordinates are within image bounds
+                const clampedX = Math.max(0, cropX);
+                const clampedY = Math.max(0, cropY);
+                const clampedWidth = Math.min(drawWidth - clampedX, cropWidth);
+                const clampedHeight = Math.min(drawHeight - clampedY, cropHeight);
+                
+                if (clampedWidth <= 0 || clampedHeight <= 0) {
+                    this.showLoading(false);
+                    this.showMessage('Invalid crop area', 'error');
+                    return;
+                }
+                
+                // Create new image with crop
+                const newImage = new Image();
+                newImage.onload = () => {
+                    this.state.image = newImage;
+                    
+                    // Reset transformations
+                    this.state.transform.rotation = 0;
+                    this.state.transform.flipHorizontal = false;
+                    this.state.transform.flipVertical = false;
+                    
+                    // Turn off crop mode
+                    this.state.crop.active = false;
+                    this.elements.toggleCropBtn.innerHTML = '<i class="fas fa-crop"></i> Toggle Crop';
+                    this.elements.applyCropBtn.disabled = true;
+                    this.elements.cropOverlay.classList.remove('active');
+                    
+                    // Update canvas
+                    this.updateCanvas();
+                    
+                    // Save to history
+                    this.saveToHistory();
+                    
+                    this.showLoading(false);
+                    this.showMessage('Image cropped successfully!', 'success');
+                };
+                
+                newImage.onerror = () => {
+                    this.showLoading(false);
+                    this.showMessage('Failed to apply crop', 'error');
+                };
+                
+                // Draw cropped image to temp canvas
+                tempCanvas.width = clampedWidth;
+                tempCanvas.height = clampedHeight;
+                
+                // For complex transformations, we need to apply them before cropping
+                tempCtx.save();
+                
+                // Apply transformations to the source image
+                if (this.state.transform.rotation !== 0) {
+                    tempCtx.translate(tempCanvas.width / 2, tempCanvas.height / 2);
+                    tempCtx.rotate(this.state.transform.rotation * Math.PI / 180);
+                    
+                    // Adjust for rotation
+                    if (Math.abs(this.state.transform.rotation % 180) === 90) {
+                        tempCtx.translate(-tempCanvas.height / 2, -tempCanvas.width / 2);
+                    } else {
+                        tempCtx.translate(-tempCanvas.width / 2, -tempCanvas.height / 2);
+                    }
+                }
+                
+                // Apply flips
+                let scaleX = this.state.transform.flipHorizontal ? -1 : 1;
+                let scaleY = this.state.transform.flipVertical ? -1 : 1;
+                tempCtx.scale(scaleX, scaleY);
+                
+                // Adjust drawing coordinates for flips
+                let drawX = 0;
+                let drawY = 0;
+                if (this.state.transform.flipHorizontal) {
+                    drawX = -tempCanvas.width;
+                }
+                if (this.state.transform.flipVertical) {
+                    drawY = -tempCanvas.height;
+                }
+                
+                // Draw the cropped portion
+                tempCtx.drawImage(
+                    this.state.image,
+                    clampedX, clampedY, clampedWidth, clampedHeight,
+                    drawX, drawY, tempCanvas.width, tempCanvas.height
+                );
+                
+                tempCtx.restore();
+                
+                // Set new image source
+                newImage.src = tempCanvas.toDataURL('image/png');
+            },
+            
+            // Set crop aspect ratio
+            setCropAspectRatio(ratio) {
+                this.state.crop.aspectRatio = ratio;
+                
+                // Update active button
+                this.elements.aspectBtns.forEach(btn => {
+                    btn.classList.toggle('active', btn.dataset.ratio === ratio);
+                });
+                
+                // Update crop area if active
+                if (this.state.crop.active) {
+                    this.updateCropOverlay();
+                }
+            },
+            
+            // Switch between tabs
+            switchTab(tabName) {
+                // Update active tab button
+                this.elements.tabBtns.forEach(btn => {
+                    btn.classList.toggle('active', btn.dataset.tab === tabName);
+                });
+                
+                // Show active tab content
+                const tabs = {
+                    'filters': this.elements.filterTab,
+                    'transform': this.elements.transformTab,
+                    'adjust': this.elements.adjustTab
+                };
+                
+                Object.values(tabs).forEach(tab => {
+                    tab.classList.remove('active');
+                });
+                
+                if (tabs[tabName]) {
+                    tabs[tabName].classList.add('active');
+                }
+            },
+            
+            // Save current state to history
+            saveToHistory() {
+                // Only save if image is loaded
+                if (!this.state.isImageLoaded) return;
+                
+                // Remove any future states if we're not at the end of history
+                if (this.state.historyIndex < this.state.history.length - 1) {
+                    this.state.history = this.state.history.slice(0, this.state.historyIndex + 1);
+                }
+                
+                // Save current state
+                const stateCopy = {
+                    filters: {...this.state.currentFilters},
+                    transform: {...this.state.transform},
+                    crop: {...this.state.crop}
+                };
+                
+                this.state.history.push(stateCopy);
+                this.state.historyIndex = this.state.history.length - 1;
+                
+                // Update undo button
+                this.elements.undoBtn.disabled = this.state.historyIndex <= 0;
+            },
+            
+            // Undo last action
+            undo() {
+                if (this.state.historyIndex <= 0) return;
+                
+                this.state.historyIndex--;
+                const previousState = this.state.history[this.state.historyIndex];
+                
+                // Restore state
+                this.state.currentFilters = {...previousState.filters};
+                this.state.transform = {...previousState.transform};
+                this.state.crop = {...previousState.crop};
+                
+                // Update UI controls
+                this.updateControlsFromState();
+                
+                // Update canvas
+                this.updateCanvas();
+                
+                // Update buttons
+                this.elements.undoBtn.disabled = this.state.historyIndex <= 0;
+                
+                this.showMessage('Undo applied', 'info');
+            },
+            
+            // Reset image to original
+            resetImage() {
+                if (!this.state.isImageLoaded) return;
+                
+                // Reset to original image
+                this.state.image = this.state.originalImage;
+                
+                // Reset all filters and transformations
+                this.resetAllFilters();
+                this.state.transform = {
+                    rotation: 0,
+                    flipHorizontal: false,
+                    flipVertical: false
+                };
+                this.state.crop.active = false;
+                this.elements.cropOverlay.classList.remove('active');
+                this.elements.toggleCropBtn.innerHTML = '<i class="fas fa-crop"></i> Toggle Crop';
+                this.elements.applyCropBtn.disabled = true;
+                
+                // Update controls
+                this.updateControlsFromState();
+                
+                // Update canvas
+                this.updateCanvas();
+                
+                // Reset history
+                this.state.history = [];
+                this.state.historyIndex = -1;
+                this.saveToHistory();
+                
+                this.showMessage('Image reset to original', 'info');
+            },
+            
+            // Update UI controls from current state
+            updateControlsFromState() {
+                const f = this.state.currentFilters;
+                
+                // Update sliders
+                this.elements.brightnessSlider.value = f.brightness;
+                this.elements.contrastSlider.value = f.contrast;
+                this.elements.saturationSlider.value = f.saturation;
+                this.elements.blurSlider.value = f.blur;
+                this.elements.hueSlider.value = f.hue;
+                this.elements.exposureSlider.value = f.exposure;
+                this.elements.gammaSlider.value = f.gamma;
+                this.elements.sharpnessSlider.value = f.sharpness;
+                
+                // Update values
+                this.elements.brightnessValue.textContent = `${f.brightness}%`;
+                this.elements.contrastValue.textContent = `${f.contrast}%`;
+                this.elements.saturationValue.textContent = `${f.saturation}%`;
+                this.elements.blurValue.textContent = `${f.blur}px`;
+                this.elements.hueValue.textContent = `${f.hue}°`;
+                this.elements.exposureValue.textContent = `${f.exposure}%`;
+                this.elements.gammaValue.textContent = f.gamma.toFixed(1);
+                this.elements.sharpnessValue.textContent = f.sharpness;
+                
+                // Update preset buttons
+                this.elements.presetBtns.forEach(btn => {
+                    btn.classList.toggle('active', btn.dataset.filter === f.preset);
+                });
+                
+                // Update aspect ratio buttons
+                this.elements.aspectBtns.forEach(btn => {
+                    btn.classList.toggle('active', btn.dataset.ratio === this.state.crop.aspectRatio);
+                });
+            },
+            
+            // Download edited image
+            downloadImage() {
+                if (!this.state.isImageLoaded) return;
+                
+                this.showLoading(true);
+                
+                // Create a temporary canvas to apply all filters and transformations
+                const tempCanvas = document.createElement('canvas');
+                const tempCtx = tempCanvas.getContext('2d');
+                
+                // Use original image for higher quality
+                const img = this.state.originalImage;
+                
+                // Set canvas size to match image (for high quality export)
+                tempCanvas.width = img.width;
+                tempCanvas.height = img.height;
+                
+                // Apply transformations
+                tempCtx.save();
+                tempCtx.translate(tempCanvas.width / 2, tempCanvas.height / 2);
+                
+                // Apply rotation
+                if (this.state.transform.rotation !== 0) {
+                    tempCtx.rotate(this.state.transform.rotation * Math.PI / 180);
+                }
+                
+                // Apply flips
+                let scaleX = this.state.transform.flipHorizontal ? -1 : 1;
+                let scaleY = this.state.transform.flipVertical ? -1 : 1;
+                tempCtx.scale(scaleX, scaleY);
+                
+                // Draw image
+                tempCtx.drawImage(
+                    img,
+                    -img.width / 2, -img.height / 2,
+                    img.width, img.height
+                );
+                
+                tempCtx.restore();
+                
+                // Apply filters using manual pixel manipulation
+                this.applyFiltersToCanvas(tempCanvas, tempCtx);
+                
+                // Create download link
+                const link = document.createElement('a');
+                link.download = `edited-image-${Date.now()}.png`;
+                link.href = tempCanvas.toDataURL('image/png', 1.0); // Highest quality
+                link.click();
+                
+                this.showLoading(false);
+                this.showMessage('Image downloaded successfully!', 'success');
+            },
+            
+            // Apply filters to canvas using pixel manipulation
+            applyFiltersToCanvas(canvas, ctx) {
+                const f = this.state.currentFilters;
+                
+                // Skip if no filters are applied (except preset)
+                if (f.preset === 'none' && 
+                    f.brightness === 100 && 
+                    f.contrast === 100 && 
+                    f.saturation === 100 && 
+                    f.blur === 0 && 
+                    f.hue === 0 && 
+                    f.exposure === 0 && 
+                    f.gamma === 1 && 
+                    f.sharpness === 0) {
+                    return;
+                }
+                
+                // Get image data
+                const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                const data = imageData.data;
+                
+                // Apply filters to each pixel
+                for (let i = 0; i < data.length; i += 4) {
+                    let r = data[i];
+                    let g = data[i + 1];
+                    let b = data[i + 2];
+                    
+                    // Apply brightness
+                    if (f.brightness !== 100) {
+                        const factor = f.brightness / 100;
+                        r = Math.min(255, r * factor);
+                        g = Math.min(255, g * factor);
+                        b = Math.min(255, b * factor);
+                    }
+                    
+                    // Apply contrast
+                    if (f.contrast !== 100) {
+                        const factor = (f.contrast / 100) * 2.55;
+                        const contrastFactor = (259 * (factor + 255)) / (255 * (259 - factor));
+                        
+                        r = contrastFactor * (r - 128) + 128;
+                        g = contrastFactor * (g - 128) + 128;
+                        b = contrastFactor * (b - 128) + 128;
+                        
+                        r = Math.max(0, Math.min(255, r));
+                        g = Math.max(0, Math.min(255, g));
+                        b = Math.max(0, Math.min(255, b));
+                    }
+                    
+                    // Apply grayscale (for preset)
+                    if (f.preset === 'grayscale') {
+                        const gray = 0.299 * r + 0.587 * g + 0.114 * b;
+                        r = g = b = gray;
+                    }
+                    
+                    // Apply sepia (for preset)
+                    if (f.preset === 'sepia') {
+                        const tr = 0.393 * r + 0.769 * g + 0.189 * b;
+                        const tg = 0.349 * r + 0.686 * g + 0.168 * b;
+                        const tb = 0.272 * r + 0.534 * g + 0.131 * b;
+                        
+                        r = Math.min(255, tr);
+                        g = Math.min(255, tg);
+                        b = Math.min(255, tb);
+                    }
+                    
+                    // Apply invert (for preset)
+                    if (f.preset === 'invert') {
+                        r = 255 - r;
+                        g = 255 - g;
+                        b = 255 - b;
+                    }
+                    
+                    // Update pixel data
+                    data[i] = r;
+                    data[i + 1] = g;
+                    data[i + 2] = b;
+                }
+                
+                // Put modified image data back
+                ctx.putImageData(imageData, 0, 0);
+                
+                // Note: More complex filters like blur, hue, etc. would require
+                // more advanced algorithms. For simplicity, we're applying
+                // the basic ones here.
+            },
+            
+            // Update UI state based on image loading
+            updateUIState() {
+                const hasImage = this.state.isImageLoaded;
+                
+                // Show/hide placeholder
+                this.elements.noImagePlaceholder.style.display = hasImage ? 'none' : 'block';
+                this.elements.previewContainer.classList.toggle('has-image', hasImage);
+                
+                // Enable/disable controls
+                this.elements.uploadBtn.disabled = false; // Always enabled for new uploads
+                
+                // Enable/disable transform buttons
+                this.elements.rotateLeftBtn.disabled = !hasImage;
+                this.elements.rotateRightBtn.disabled = !hasImage;
+                this.elements.flipHorizontalBtn.disabled = !hasImage;
+                this.elements.flipVerticalBtn.disabled = !hasImage;
+                this.elements.toggleCropBtn.disabled = !hasImage;
+                
+                // Enable/disable action buttons
+                this.elements.undoBtn.disabled = !hasImage || this.state.historyIndex <= 0;
+                this.elements.resetBtn.disabled = !hasImage;
+                this.elements.downloadBtn.disabled = !hasImage;
+                
+                // Enable/disable filter sliders
+                this.elements.brightnessSlider.disabled = !hasImage;
+                this.elements.contrastSlider.disabled = !hasImage;
+                this.elements.saturationSlider.disabled = !hasImage;
+                this.elements.blurSlider.disabled = !hasImage;
+                this.elements.hueSlider.disabled = !hasImage;
+                this.elements.exposureSlider.disabled = !hasImage;
+                this.elements.gammaSlider.disabled = !hasImage;
+                this.elements.sharpnessSlider.disabled = !hasImage;
+                
+                // Enable/disable preset buttons
+                this.elements.presetBtns.forEach(btn => {
+                    btn.disabled = !hasImage;
+                });
+                
+                // Enable/disable aspect ratio buttons
+                this.elements.aspectBtns.forEach(btn => {
+                    btn.disabled = !hasImage;
+                });
+            },
+            
+            // Show loading overlay
+            showLoading(show) {
+                this.elements.loadingOverlay.classList.toggle('active', show);
+            },
+            
+            // Show message to user
+            showMessage(text, type = 'info') {
+                // Remove any existing messages
+                const messageContainer = document.getElementById('messageContainer');
+                messageContainer.innerHTML = '';
+                
+                // Create message element
+                const message = document.createElement('div');
+                message.className = `message message-${type}`;
+                
+                const icon = type === 'success' ? 'check-circle' : 
+                             type === 'error' ? 'exclamation-circle' : 
+                             'info-circle';
+                
+                message.innerHTML = `
+                    <i class="fas fa-${icon} message-icon"></i>
+                    <span>${text}</span>
+                    <button class="close-message">&times;</button>
+                `;
+                
+                messageContainer.appendChild(message);
+                
+                // Add close button event
+                message.querySelector('.close-message').addEventListener('click', () => {
+                    message.remove();
+                });
+                
+                // Auto-remove after 5 seconds
+                setTimeout(() => {
+                    if (message.parentNode) {
+                        message.remove();
+                    }
+                }, 5000);
+            }
+        };
+        
+        // Initialize the application when page loads
+        document.addEventListener('DOMContentLoaded', () => {
+            imageEditor.init();
+        });
+    </script>
+</body>
+</html>
